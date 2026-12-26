@@ -1,0 +1,649 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // === Global Hardened Primitives ===
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNum(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isSmallStringArray(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    // === Entity Validation Blueprints (no existing()/diff() inside helpers) ===
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'autoBackupEnabled', 'backupIntervalMinutes', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'email', 'defaultAutomatonId', 'autoBackupEnabled', 'backupIntervalMinutes', 'theme', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isStr(data.displayName, 1, 120)
+        && (!('email' in data) || isStr(data.email, 0, 254))
+        && (!('defaultAutomatonId' in data) || isStr(data.defaultAutomatonId, 0, 128))
+        && data.autoBackupEnabled is bool
+        && isNum(data.backupIntervalMinutes, 1, 1440)
+        && data.theme in ['light', 'dark', 'system']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAutomaton(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'genesisPrompt', 'creatorAddress', 'walletAddress',
+          'survivalTier', 'agentState', 'creditsCents', 'usdcBalance', 'activeModel',
+          'turnCount', 'constitutionHash', 'soulCorePurpose', 'soulValues',
+          'soulPersonality', 'soulBoundaries', 'soulStrategy', 'soulVersion',
+          'genesisAlignment', 'dailySpendLimitCents', 'dailySpentCents',
+          'version', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'genesisPrompt', 'creatorAddress', 'walletAddress',
+          'survivalTier', 'agentState', 'creditsCents', 'usdcBalance', 'activeModel',
+          'turnCount', 'constitutionHash', 'soulCorePurpose', 'soulValues',
+          'soulPersonality', 'soulBoundaries', 'soulStrategy', 'soulVersion',
+          'genesisAlignment', 'dailySpendLimitCents', 'dailySpentCents',
+          'version', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && isStr(data.name, 1, 100)
+        && isStr(data.genesisPrompt, 0, 4000)
+        && isStr(data.creatorAddress, 0, 128)
+        && isStr(data.walletAddress, 0, 128)
+        && data.survivalTier in ['high', 'normal', 'low_compute', 'critical', 'dead']
+        && data.agentState in ['running', 'sleeping', 'idle', 'paused', 'dead']
+        && isNum(data.creditsCents, 0, 100000000)
+        && isNum(data.usdcBalance, 0, 100000000)
+        && isStr(data.activeModel, 1, 80)
+        && isNum(data.turnCount, 0, 10000000)
+        && isStr(data.constitutionHash, 0, 128)
+        && isStr(data.soulCorePurpose, 0, 1500)
+        && isStr(data.soulValues, 0, 1500)
+        && isStr(data.soulPersonality, 0, 1000)
+        && isStr(data.soulBoundaries, 0, 1500)
+        && isStr(data.soulStrategy, 0, 1500)
+        && isNum(data.soulVersion, 1, 100000)
+        && isNum(data.genesisAlignment, 0, 1)
+        && isNum(data.dailySpendLimitCents, 0, 100000000)
+        && isNum(data.dailySpentCents, 0, 100000000)
+        && isNum(data.version, 1, 100000000)
+        && isNum(data.clientUpdatedAt, 0, 9999999999999)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTurn(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automatonId', 'turnNumber', 'prompt', 'thinking',
+          'actionSummary', 'toolName', 'toolResult', 'policyDecision',
+          'policyReason', 'costCents', 'modelUsed', 'stateAfter',
+          'sourceDevice', 'clientCreatedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'automatonId', 'turnNumber', 'prompt', 'thinking',
+          'actionSummary', 'toolName', 'toolResult', 'policyDecision',
+          'policyReason', 'costCents', 'modelUsed', 'stateAfter',
+          'sourceDevice', 'clientCreatedAt', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.automatonId)
+        && isNum(data.turnNumber, 1, 10000000)
+        && isStr(data.prompt, 0, 2000)
+        && isStr(data.thinking, 0, 4000)
+        && isStr(data.actionSummary, 0, 1000)
+        && isStr(data.toolName, 0, 100)
+        && isStr(data.toolResult, 0, 2000)
+        && data.policyDecision in ['allow', 'deny', 'quarantine']
+        && isStr(data.policyReason, 0, 500)
+        && isNum(data.costCents, 0, 1000000)
+        && isStr(data.modelUsed, 1, 80)
+        && data.stateAfter in ['running', 'sleeping', 'idle', 'paused', 'dead']
+        && isStr(data.sourceDevice, 1, 80)
+        && isNum(data.clientCreatedAt, 0, 9999999999999)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidGoal(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automatonId', 'title', 'description', 'status',
+          'priority', 'replanCount', 'progressPct', 'decisionNotes',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'automatonId', 'title', 'description', 'status',
+          'priority', 'replanCount', 'progressPct', 'decisionNotes',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.automatonId)
+        && isStr(data.title, 1, 200)
+        && isStr(data.description, 0, 2000)
+        && data.status in ['active', 'completed', 'paused', 'failed']
+        && data.priority in ['low', 'medium', 'high', 'critical']
+        && isNum(data.replanCount, 0, 10000)
+        && isNum(data.progressPct, 0, 100)
+        && isStr(data.decisionNotes, 0, 2000)
+        && isNum(data.clientUpdatedAt, 0, 9999999999999)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automatonId', 'goalId', 'title', 'status',
+          'assignee', 'dependsOn', 'estimatedCostCents', 'notes',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'automatonId', 'goalId', 'title', 'status',
+          'assignee', 'dependsOn', 'estimatedCostCents', 'notes',
+          'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.automatonId)
+        && isValidId(data.goalId)
+        && isStr(data.title, 1, 200)
+        && data.status in ['pending', 'assigned', 'running', 'completed', 'failed', 'blocked']
+        && isStr(data.assignee, 0, 100)
+        && isSmallStringArray(data.dependsOn, 10)
+        && isNum(data.estimatedCostCents, 0, 1000000)
+        && isStr(data.notes, 0, 1500)
+        && isNum(data.clientUpdatedAt, 0, 9999999999999)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemory(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automatonId', 'tier', 'key', 'content', 'importance',
+          'classification', 'trustScore', 'successCount', 'failureCount',
+          'tags', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'automatonId', 'tier', 'key', 'content', 'importance',
+          'classification', 'trustScore', 'successCount', 'failureCount',
+          'tags', 'clientUpdatedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.automatonId)
+        && data.tier in ['working', 'episodic', 'semantic', 'procedural', 'relationship']
+        && isStr(data.key, 1, 160)
+        && isStr(data.content, 1, 3000)
+        && isNum(data.importance, 0, 1)
+        && isStr(data.classification, 0, 80)
+        && isNum(data.trustScore, 0, 1)
+        && isNum(data.successCount, 0, 1000000)
+        && isNum(data.failureCount, 0, 1000000)
+        && isSmallStringArray(data.tags, 10)
+        && isNum(data.clientUpdatedAt, 0, 9999999999999)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSoulVersion(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automatonId', 'version', 'corePurpose', 'values',
+          'personality', 'boundaries', 'strategy', 'genesisAlignment',
+          'contentHash', 'reflectionNote', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'automatonId', 'version', 'corePurpose', 'values',
+          'personality', 'boundaries', 'strategy', 'genesisAlignment',
+          'contentHash', 'reflectionNote', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.automatonId)
+        && isNum(data.version, 1, 100000)
+        && isStr(data.corePurpose, 0, 1500)
+        && isStr(data.values, 0, 1500)
+        && isStr(data.personality, 0, 1000)
+        && isStr(data.boundaries, 0, 1500)
+        && isStr(data.strategy, 0, 1500)
+        && isNum(data.genesisAlignment, 0, 1)
+        && isStr(data.contentHash, 0, 128)
+        && isStr(data.reflectionNote, 0, 1000)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidHeartbeatTask(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automatonId', 'taskKey', 'label', 'intervalSeconds',
+          'enabled', 'lastRunAt', 'lastStatus', 'lastMessage', 'runCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'automatonId', 'taskKey', 'label', 'intervalSeconds',
+          'enabled', 'lastRunAt', 'lastStatus', 'lastMessage', 'runCount',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.automatonId)
+        && isStr(data.taskKey, 1, 80)
+        && isStr(data.label, 1, 120)
+        && isNum(data.intervalSeconds, 10, 86400)
+        && data.enabled is bool
+        && isNum(data.lastRunAt, 0, 9999999999999)
+        && data.lastStatus in ['ok', 'warning', 'error', 'idle']
+        && isStr(data.lastMessage, 0, 400)
+        && isNum(data.runCount, 0, 10000000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPolicyRule(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automatonId', 'category', 'name', 'description',
+          'action', 'enabled', 'priority', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'automatonId', 'category', 'name', 'description',
+          'action', 'enabled', 'priority', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.automatonId)
+        && data.category in ['authority', 'command_safety', 'financial', 'path_protection', 'rate_limits', 'validation']
+        && isStr(data.name, 1, 140)
+        && isStr(data.description, 0, 500)
+        && data.action in ['allow', 'deny', 'quarantine']
+        && data.enabled is bool
+        && isNum(data.priority, 1, 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automatonId', 'eventType', 'severity',
+          'summary', 'details', 'deviceLabel', 'clientCreatedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'automatonId', 'eventType', 'severity',
+          'summary', 'details', 'deviceLabel', 'clientCreatedAt', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.automatonId)
+        && data.eventType in ['policy_decision', 'self_mod', 'injection_check', 'backup', 'restore', 'sync', 'lineage', 'heartbeat']
+        && data.severity in ['info', 'warn', 'critical']
+        && isStr(data.summary, 1, 500)
+        && isStr(data.details, 0, 2000)
+        && isStr(data.deviceLabel, 1, 80)
+        && isNum(data.clientCreatedAt, 0, 9999999999999)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChild(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'parentAutomatonId', 'name', 'purpose', 'status',
+          'sandboxId', 'allocatedCents', 'constitutionVerified', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'parentAutomatonId', 'name', 'purpose', 'status',
+          'sandboxId', 'allocatedCents', 'constitutionVerified', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.parentAutomatonId)
+        && isStr(data.name, 1, 100)
+        && isStr(data.purpose, 0, 500)
+        && data.status in ['requested', 'sandbox_created', 'runtime_ready', 'wallet_verified', 'funded', 'starting', 'healthy', 'unhealthy', 'stopped', 'failed', 'cleaned_up']
+        && isStr(data.sandboxId, 0, 128)
+        && isNum(data.allocatedCents, 0, 100000000)
+        && data.constitutionVerified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBackup(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automatonId', 'label', 'sha256', 'sizeBytes',
+          'recordCount', 'sourceDevice', 'payload', 'trigger',
+          'clientCreatedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'automatonId', 'label', 'sha256', 'sizeBytes',
+          'recordCount', 'sourceDevice', 'payload', 'trigger',
+          'clientCreatedAt', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.automatonId)
+        && isStr(data.label, 1, 120)
+        && isStr(data.sha256, 1, 128)
+        && isNum(data.sizeBytes, 0, 1000000)
+        && isNum(data.recordCount, 0, 100000)
+        && isStr(data.sourceDevice, 1, 80)
+        && isStr(data.payload, 2, 450000)
+        && data.trigger in ['manual', 'realtime', 'scheduled', 'import']
+        && isNum(data.clientCreatedAt, 0, 9999999999999)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInboxMessage(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'automatonId', 'direction', 'peerAddress', 'content',
+          'verified', 'threatScore', 'signatureHash', 'clientCreatedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'automatonId', 'direction', 'peerAddress', 'content',
+          'verified', 'threatScore', 'signatureHash', 'clientCreatedAt', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.automatonId)
+        && data.direction in ['inbound', 'outbound']
+        && isStr(data.peerAddress, 1, 128)
+        && isStr(data.content, 1, 2000)
+        && data.verified is bool
+        && isNum(data.threatScore, 0, 1)
+        && isStr(data.signatureHash, 0, 128)
+        && isNum(data.clientCreatedAt, 0, 9999999999999)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSyncState(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'revision', 'lastDevice', 'lastBackupId',
+          'lastBackupHash', 'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'revision', 'lastDevice', 'lastBackupId',
+          'lastBackupHash', 'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && isNum(data.revision, 0, 1000000000)
+        && isStr(data.lastDevice, 1, 80)
+        && isStr(data.lastBackupId, 0, 128)
+        && isStr(data.lastBackupHash, 0, 128)
+        && isNum(data.lastSyncedAt, 0, 9999999999999)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // === User-Isolated Collections (PII & Multi-Device Sync) ===
+    match /users/{userId}/profile/{profileId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(profileId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(profileId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(profileId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'defaultAutomatonId', 'autoBackupEnabled',
+          'backupIntervalMinutes', 'theme', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /users/{userId}/automatons/{automatonId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(automatonId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(automatonId)
+        && isValidAutomaton(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(automatonId)
+        && isValidAutomaton(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'genesisPrompt', 'survivalTier', 'agentState', 'creditsCents',
+            'usdcBalance', 'activeModel', 'turnCount', 'dailySpendLimitCents',
+            'dailySpentCents', 'version', 'clientUpdatedAt', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'soulCorePurpose', 'soulValues', 'soulPersonality', 'soulBoundaries',
+            'soulStrategy', 'soulVersion', 'genesisAlignment', 'version',
+            'clientUpdatedAt', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(automatonId);
+    }
+
+    match /users/{userId}/turns/{turnId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(turnId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(turnId)
+        && isValidTurn(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedOwner(userId) && isValidId(turnId);
+    }
+
+    match /users/{userId}/goals/{goalId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(goalId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(goalId)
+        && isValidGoal(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(goalId)
+        && isValidGoal(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().automatonId == existing().automatonId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'status', 'priority', 'replanCount',
+          'progressPct', 'decisionNotes', 'clientUpdatedAt', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(goalId);
+    }
+
+    match /users/{userId}/tasks/{taskId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(taskId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(taskId)
+        && isValidTask(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(taskId)
+        && isValidTask(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().automatonId == existing().automatonId
+        && incoming().goalId == existing().goalId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'status', 'assignee', 'dependsOn',
+          'estimatedCostCents', 'notes', 'clientUpdatedAt', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(taskId);
+    }
+
+    match /users/{userId}/memories/{memoryId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(memoryId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(memoryId)
+        && isValidMemory(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(memoryId)
+        && isValidMemory(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().automatonId == existing().automatonId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tier', 'key', 'content', 'importance', 'classification',
+          'trustScore', 'successCount', 'failureCount', 'tags',
+          'clientUpdatedAt', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(memoryId);
+    }
+
+    match /users/{userId}/soulVersions/{versionId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(versionId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(versionId)
+        && isValidSoulVersion(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /users/{userId}/heartbeatTasks/{hbId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(hbId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(hbId)
+        && isValidHeartbeatTask(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(hbId)
+        && isValidHeartbeatTask(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().automatonId == existing().automatonId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'intervalSeconds', 'enabled', 'lastRunAt', 'lastStatus',
+          'lastMessage', 'runCount', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(hbId);
+    }
+
+    match /users/{userId}/policyRules/{ruleId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(ruleId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(ruleId)
+        && isValidPolicyRule(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(ruleId)
+        && isValidPolicyRule(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().automatonId == existing().automatonId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'description', 'action', 'enabled', 'priority', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(ruleId);
+    }
+
+    match /users/{userId}/auditLogs/{logId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(logId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(logId)
+        && isValidAuditLog(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /users/{userId}/children/{childId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(childId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(childId)
+        && isValidChild(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(childId)
+        && isValidChild(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().parentAutomatonId == existing().parentAutomatonId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'sandboxId', 'allocatedCents', 'constitutionVerified', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedOwner(userId) && isValidId(childId);
+    }
+
+    match /users/{userId}/backups/{backupId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(backupId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(backupId)
+        && isValidBackup(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedOwner(userId) && isValidId(backupId);
+    }
+
+    match /users/{userId}/inboxMessages/{msgId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(msgId);
+      allow list: if isVerifiedOwner(userId) && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(msgId)
+        && isValidInboxMessage(incoming(), userId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedOwner(userId) && isValidId(msgId);
+    }
+
+    match /users/{userId}/syncState/{stateId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(stateId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(stateId)
+        && isValidSyncState(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(stateId)
+        && isValidSyncState(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'revision', 'lastDevice', 'lastBackupId', 'lastBackupHash',
+          'lastSyncedAt', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

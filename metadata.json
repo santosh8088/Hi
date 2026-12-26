@@ -1,0 +1,6 @@
+{
+  "name": "Automaton Studio",
+  "description": "Sovereign AI agent runtime with offline-first sync, real-time cloud backup, and responsive laptop and mobile control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

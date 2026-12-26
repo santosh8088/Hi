@@ -1,0 +1,395 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private owner profile metadata isolated to the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 254 },
+        "defaultAutomatonId": { "type": "string", "maxLength": 128 },
+        "autoBackupEnabled": { "type": "boolean" },
+        "backupIntervalMinutes": { "type": "number" },
+        "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "displayName", "autoBackupEnabled", "backupIntervalMinutes", "theme", "createdAt", "updatedAt"]
+    },
+    "Automaton": {
+      "title": "Automaton",
+      "description": "Sovereign AI agent configuration, survival tier, wallet metadata, and soul state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "genesisPrompt": { "type": "string", "maxLength": 4000 },
+        "creatorAddress": { "type": "string", "maxLength": 128 },
+        "walletAddress": { "type": "string", "maxLength": 128 },
+        "survivalTier": { "type": "string", "enum": ["high", "normal", "low_compute", "critical", "dead"] },
+        "agentState": { "type": "string", "enum": ["running", "sleeping", "idle", "paused", "dead"] },
+        "creditsCents": { "type": "number" },
+        "usdcBalance": { "type": "number" },
+        "activeModel": { "type": "string", "maxLength": 80 },
+        "turnCount": { "type": "number" },
+        "constitutionHash": { "type": "string", "maxLength": 128 },
+        "soulCorePurpose": { "type": "string", "maxLength": 1500 },
+        "soulValues": { "type": "string", "maxLength": 1500 },
+        "soulPersonality": { "type": "string", "maxLength": 1000 },
+        "soulBoundaries": { "type": "string", "maxLength": 1500 },
+        "soulStrategy": { "type": "string", "maxLength": 1500 },
+        "soulVersion": { "type": "number" },
+        "genesisAlignment": { "type": "number" },
+        "dailySpendLimitCents": { "type": "number" },
+        "dailySpentCents": { "type": "number" },
+        "version": { "type": "number" },
+        "clientUpdatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "name", "genesisPrompt", "creatorAddress", "walletAddress",
+        "survivalTier", "agentState", "creditsCents", "usdcBalance", "activeModel",
+        "turnCount", "constitutionHash", "soulCorePurpose", "soulValues",
+        "soulPersonality", "soulBoundaries", "soulStrategy", "soulVersion",
+        "genesisAlignment", "dailySpendLimitCents", "dailySpentCents",
+        "version", "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "AgentTurn": {
+      "title": "AgentTurn",
+      "description": "Single ReAct reasoning turn record with policy checks and cost metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "turnNumber": { "type": "number" },
+        "prompt": { "type": "string", "maxLength": 2000 },
+        "thinking": { "type": "string", "maxLength": 4000 },
+        "actionSummary": { "type": "string", "maxLength": 1000 },
+        "toolName": { "type": "string", "maxLength": 100 },
+        "toolResult": { "type": "string", "maxLength": 2000 },
+        "policyDecision": { "type": "string", "enum": ["allow", "deny", "quarantine"] },
+        "policyReason": { "type": "string", "maxLength": 500 },
+        "costCents": { "type": "number" },
+        "modelUsed": { "type": "string", "maxLength": 80 },
+        "stateAfter": { "type": "string", "enum": ["running", "sleeping", "idle", "paused", "dead"] },
+        "sourceDevice": { "type": "string", "maxLength": 80 },
+        "clientCreatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "automatonId", "turnNumber", "prompt", "thinking",
+        "actionSummary", "toolName", "toolResult", "policyDecision",
+        "policyReason", "costCents", "modelUsed", "stateAfter",
+        "sourceDevice", "clientCreatedAt", "createdAt"
+      ]
+    },
+    "Goal": {
+      "title": "Goal",
+      "description": "High-level orchestrator goal decomposed into executable tasks.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["active", "completed", "paused", "failed"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+        "replanCount": { "type": "number" },
+        "progressPct": { "type": "number" },
+        "decisionNotes": { "type": "string", "maxLength": 2000 },
+        "clientUpdatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "automatonId", "title", "description", "status",
+        "priority", "replanCount", "progressPct", "decisionNotes",
+        "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "OrchestratorTask": {
+      "title": "OrchestratorTask",
+      "description": "Individual DAG task belonging to a goal.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "goalId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "status": { "type": "string", "enum": ["pending", "assigned", "running", "completed", "failed", "blocked"] },
+        "assignee": { "type": "string", "maxLength": 100 },
+        "dependsOn": { "type": "array" },
+        "estimatedCostCents": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 1500 },
+        "clientUpdatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "automatonId", "goalId", "title", "status",
+        "assignee", "dependsOn", "estimatedCostCents", "notes",
+        "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "MemoryEntry": {
+      "title": "MemoryEntry",
+      "description": "Five-tier cognitive memory entry (working, episodic, semantic, procedural, relationship).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tier": { "type": "string", "enum": ["working", "episodic", "semantic", "procedural", "relationship"] },
+        "key": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "importance": { "type": "number" },
+        "classification": { "type": "string", "maxLength": 80 },
+        "trustScore": { "type": "number" },
+        "successCount": { "type": "number" },
+        "failureCount": { "type": "number" },
+        "tags": { "type": "array" },
+        "clientUpdatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "automatonId", "tier", "key", "content", "importance",
+        "classification", "trustScore", "successCount", "failureCount",
+        "tags", "clientUpdatedAt", "createdAt", "updatedAt"
+      ]
+    },
+    "SoulVersion": {
+      "title": "SoulVersion",
+      "description": "Immutable versioned snapshot of soul/v1 document edits.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "version": { "type": "number" },
+        "corePurpose": { "type": "string", "maxLength": 1500 },
+        "values": { "type": "string", "maxLength": 1500 },
+        "personality": { "type": "string", "maxLength": 1000 },
+        "boundaries": { "type": "string", "maxLength": 1500 },
+        "strategy": { "type": "string", "maxLength": 1500 },
+        "genesisAlignment": { "type": "number" },
+        "contentHash": { "type": "string", "maxLength": 128 },
+        "reflectionNote": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "automatonId", "version", "corePurpose", "values",
+        "personality", "boundaries", "strategy", "genesisAlignment",
+        "contentHash", "reflectionNote", "createdAt"
+      ]
+    },
+    "HeartbeatTask": {
+      "title": "HeartbeatTask",
+      "description": "Durable scheduled daemon task.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "taskKey": { "type": "string", "maxLength": 80 },
+        "label": { "type": "string", "maxLength": 120 },
+        "intervalSeconds": { "type": "number" },
+        "enabled": { "type": "boolean" },
+        "lastRunAt": { "type": "number" },
+        "lastStatus": { "type": "string", "enum": ["ok", "warning", "error", "idle"] },
+        "lastMessage": { "type": "string", "maxLength": 400 },
+        "runCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "automatonId", "taskKey", "label", "intervalSeconds",
+        "enabled", "lastRunAt", "lastStatus", "lastMessage", "runCount",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "PolicyRule": {
+      "title": "PolicyRule",
+      "description": "Policy engine rule in one of the 6 defense categories.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["authority", "command_safety", "financial", "path_protection", "rate_limits", "validation"] },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 500 },
+        "action": { "type": "string", "enum": ["allow", "deny", "quarantine"] },
+        "enabled": { "type": "boolean" },
+        "priority": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "automatonId", "category", "name", "description",
+        "action", "enabled", "priority", "createdAt", "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only security, policy decision, and self-modification audit entry.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "enum": ["policy_decision", "self_mod", "injection_check", "backup", "restore", "sync", "lineage", "heartbeat"] },
+        "severity": { "type": "string", "enum": ["info", "warn", "critical"] },
+        "summary": { "type": "string", "maxLength": 500 },
+        "details": { "type": "string", "maxLength": 2000 },
+        "deviceLabel": { "type": "string", "maxLength": 80 },
+        "clientCreatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "automatonId", "eventType", "severity",
+        "summary", "details", "deviceLabel", "clientCreatedAt", "createdAt"
+      ]
+    },
+    "ChildAutomaton": {
+      "title": "ChildAutomaton",
+      "description": "Replicated child automaton lineage record with lifecycle state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "parentAutomatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "purpose": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["requested", "sandbox_created", "runtime_ready", "wallet_verified", "funded", "starting", "healthy", "unhealthy", "stopped", "failed", "cleaned_up"] },
+        "sandboxId": { "type": "string", "maxLength": 128 },
+        "allocatedCents": { "type": "number" },
+        "constitutionVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "parentAutomatonId", "name", "purpose", "status",
+        "sandboxId", "allocatedCents", "constitutionVerified", "createdAt", "updatedAt"
+      ]
+    },
+    "BackupSnapshot": {
+      "title": "BackupSnapshot",
+      "description": "Metadata and integrity hash for a real-time backup snapshot.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "sha256": { "type": "string", "maxLength": 128 },
+        "sizeBytes": { "type": "number" },
+        "recordCount": { "type": "number" },
+        "sourceDevice": { "type": "string", "maxLength": 80 },
+        "payload": { "type": "string", "maxLength": 450000 },
+        "trigger": { "type": "string", "enum": ["manual", "realtime", "scheduled", "import"] },
+        "clientCreatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "automatonId", "label", "sha256", "sizeBytes",
+        "recordCount", "sourceDevice", "payload", "trigger",
+        "clientCreatedAt", "createdAt"
+      ]
+    },
+    "InboxMessage": {
+      "title": "InboxMessage",
+      "description": "Signed parent-child or peer automaton inbox/outbox message.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "automatonId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "direction": { "type": "string", "enum": ["inbound", "outbound"] },
+        "peerAddress": { "type": "string", "maxLength": 128 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "verified": { "type": "boolean" },
+        "threatScore": { "type": "number" },
+        "signatureHash": { "type": "string", "maxLength": 128 },
+        "clientCreatedAt": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "automatonId", "direction", "peerAddress", "content",
+        "verified", "threatScore", "signatureHash", "clientCreatedAt", "createdAt"
+      ]
+    },
+    "SyncState": {
+      "title": "SyncState",
+      "description": "Cross-device sync revision marker and last real-time backup metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "revision": { "type": "number" },
+        "lastDevice": { "type": "string", "maxLength": 80 },
+        "lastBackupId": { "type": "string", "maxLength": 128 },
+        "lastBackupHash": { "type": "string", "maxLength": 128 },
+        "lastSyncedAt": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "revision", "lastDevice", "lastBackupId",
+        "lastBackupHash", "lastSyncedAt", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{profileId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Isolated owner profile document (main)."
+    },
+    "/users/{userId}/automatons/{automatonId}": {
+      "schema": { "$ref": "#/entities/Automaton" },
+      "description": "User-owned automaton instances and soul state."
+    },
+    "/users/{userId}/turns/{turnId}": {
+      "schema": { "$ref": "#/entities/AgentTurn" },
+      "description": "Append-only ReAct turn history."
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/Goal" },
+      "description": "Orchestrator goals."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/OrchestratorTask" },
+      "description": "DAG tasks linked to goals."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryEntry" },
+      "description": "Five-tier cognitive memory store."
+    },
+    "/users/{userId}/soulVersions/{versionId}": {
+      "schema": { "$ref": "#/entities/SoulVersion" },
+      "description": "Immutable soul/v1 version snapshots."
+    },
+    "/users/{userId}/heartbeatTasks/{hbId}": {
+      "schema": { "$ref": "#/entities/HeartbeatTask" },
+      "description": "Durable scheduled heartbeat tasks."
+    },
+    "/users/{userId}/policyRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/PolicyRule" },
+      "description": "Six-category policy engine rules."
+    },
+    "/users/{userId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only audit and security event log."
+    },
+    "/users/{userId}/children/{childId}": {
+      "schema": { "$ref": "#/entities/ChildAutomaton" },
+      "description": "Replicated child automaton lineage."
+    },
+    "/users/{userId}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/BackupSnapshot" },
+      "description": "Point-in-time backup snapshots with SHA-256 integrity hashes."
+    },
+    "/users/{userId}/inboxMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/InboxMessage" },
+      "description": "Signed peer/child inbox and outbox messages."
+    },
+    "/users/{userId}/syncState/{stateId}": {
+      "schema": { "$ref": "#/entities/SyncState" },
+      "description": "Cross-device sync revision marker (main)."
+    }
+  }
+}
